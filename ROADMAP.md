@@ -1,0 +1,21 @@
+# Roadmap
+
+ClipForge Local is an early-stage offline editing tool. The following are proposals, **not promised features or evidence of user adoption**.
+
+## Current v0.2
+- Local desktop UI and CLI
+- CSV marker-based cuts and audio peak candidates
+- Batch crop/fit exports, optional mute, source preservation
+- Automated test suite and issue reporting
+
+## Validate next
+- Test the desktop workflow with real user-authorized gameplay on macOS.
+- Collect reproducible feedback on marker accuracy, UI clarity, and export framing. Do not upload private footage as an issue.
+- Check large/long files and multiple audio tracks; improve only where tests or user feedback identify need.
+
+## Possible next additions (subject to feedback)
+- Thumbnail preview around a selected marker.
+- Import game recording event markers.
+- Presets for multiple aspect ratios and editor-friendly export.
+
+A useful release fixes a real problem and has a test, documented behavior, and honest limitations. No release cadence or contributor count is guaranteed.

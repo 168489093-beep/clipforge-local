@@ -1,5 +1,7 @@
 # ClipForge Local
 
+[![Test ClipForge](https://github.com/168489093-beep/clipforge-local/actions/workflows/ci.yml/badge.svg)](https://github.com/168489093-beep/clipforge-local/actions/workflows/ci.yml)
+
 A small offline tool for turning long gameplay recordings into short, upload-ready clips. ClipForge uses Python and FFmpeg, so no AI account, API key, cloud video processing, or paid service is required.
 
 [中文说明](#中文说明)
@@ -14,7 +16,7 @@ A small offline tool for turning long gameplay recordings into short, upload-rea
 
 ## Requirements
 
-- Python 3.10+ (standard library only)
+- Python 3.10+ (standard library only). The desktop UI also needs Tkinter. Verify with `python3 -m tkinter`; if unavailable, install Tk for the same Python distribution/version.
 - FFmpeg and FFprobe in PATH, with the libx264 encoder. Install from a trusted package manager or the [official FFmpeg downloads](https://ffmpeg.org/download.html).
 
 On macOS with Homebrew already installed:
@@ -31,7 +33,21 @@ sudo apt install python3 ffmpeg
 
 On Windows, install Python and FFmpeg, add both to PATH, and use `python` instead of `python3` below.
 
-## Quick start
+## Desktop GUI (v0.2)
+
+Run from the project directory:
+
+```sh
+python3 clipforge_gui.py
+```
+
+The bilingual desktop window lets you select a local recording and output folder, add or edit timestamp markers, scan audio candidates, import or export CSV, choose frame dimensions, fit/crop and mute, preview the planned cuts, and export several H.264 MP4 clips. Export and scanning run on a background thread so the window remains responsive. Review markers and save them to a CSV before closing.
+
+If Tkinter is missing on macOS, use a Python distribution distributed with Tk, or install the matching Homebrew python-tk formula for your Python version. Verify that the same `python3` can open the Tk test window before launching.
+
+The GUI does not edit the original source, overwrite existing output files, or automatically upload media. If you prefer command-line use, follow the steps below.
+
+## CLI quick start
 
 1. Clone or download this repository. Open a terminal in the project directory.
 2. Copy `markers.example.csv` to `markers.csv`. Edit it with a text editor or spreadsheet application and save it as CSV. Each row is the highlight time and optional before/after durations in seconds.
@@ -76,13 +92,13 @@ All media processing is local; there is no upload or telemetry. Only use audio a
 
 ## Development and status
 
-Version 0.1.0 is an initial CLI release. The tests cover timestamp validation, safe filenames, CSV parsing, input bounds, audio candidate scanning, actual FFmpeg encoding, fit/crop sizing, optional audio and overwrite protection. Integration fixtures are generated locally using test patterns and a non-musical test tone; no third-party gameplay is included.
+Version 0.2.0 adds a desktop UI while retaining the original CLI. The tests cover timestamp validation, safe filenames, CSV parsing, input bounds, audio candidate scanning, actual FFmpeg encoding, fit/crop sizing, optional audio and overwrite protection. Integration fixtures are generated locally using test patterns and a non-musical test tone; no third-party gameplay is included.
 
 ```sh
 python3 -m unittest discover -s tests -v
 ```
 
-Tested with Python 3.12 / FFmpeg 7.1 on Linux. macOS and Windows use the same CLI but have not yet been independently tested. Feedback and reproducible bug reports are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Core and marker helpers tested with Python 3.12 / FFmpeg 7.1 on Linux. The desktop smoke test requires a graphical display; GitHub Actions uses Xvfb and runs the full suite for pushes and pull requests. macOS and Windows still need real-device validation. Real-game footage validation is pending. Feedback and reproducible bug reports are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md) and the [release checklist](RELEASING.md).
 
 Licensed under [MIT](LICENSE).
 
@@ -90,9 +106,9 @@ Licensed under [MIT](LICENSE).
 
 ## 中文说明
 
-ClipForge Local 是一个基于 Python 和 FFmpeg 的本地游戏视频批量剪辑工具。目前的 v0.1.0 支持时间点标记、根据音量推荐候选高光、按高光前后时长截取、9:16 竖屏导出，以及保留全部画面或居中裁剪。它不会识别击杀、自动配乐或把素材上传云端。
+ClipForge Local 是一个基于 Python 和 FFmpeg 的本地游戏视频批量剪辑工具。目前的 v0.2.0 新增桌面图形界面，同时支持时间点标记、根据音量推荐候选高光、按高光前后时长截取、9:16 竖屏导出，以及保留全部画面或居中裁剪。它不会识别击杀、自动配乐或把素材上传云端。
 
-安装好 Python 和 FFmpeg 后，将录像放进你自己的工作目录；不要提交游戏录像到代码仓库。
+安装好 Python（含 Tkinter）和 FFmpeg 后，运行 `python3 clipforge_gui.py` 打开图形界面。选择真实录像，添加或扫描高光标记，手动核对并保存 CSV，预检查后批量导出。不想使用命令行的用户可以全程在界面内完成剪辑。请不要提交游戏录像到代码仓库。
 
 - 自动寻找音量高的候选片段：`python3 clipforge.py scan "match.mp4" --out markers.csv`
 - 用 Excel/WPS 或文本编辑器检查、修改 `markers.csv`，按需调整前后秒数。

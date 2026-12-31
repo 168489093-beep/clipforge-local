@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 — 2026-12-31
+
+- Added a bilingual Tkinter desktop workspace with file selection, editable markers, audio candidate scanning, CSV import/export, output settings and batch rendering.
+- Kept media scan and export off the UI thread, with errors and progress messages.
+- Added marker-backup and preflight tests; added graphical desktop smoke test.
+- Added read-only GitHub Actions CI, issue templates and a documented release checklist.
+- Real gameplay footage and macOS device validation remain pending.
+
 ## 0.1.0 — 2026-12-31
 
 Initial local CLI:

@@ -1,10 +1,28 @@
 # ClipForge Local
 
 [![Test ClipForge](https://github.com/168489093-beep/clipforge-local/actions/workflows/ci.yml/badge.svg)](https://github.com/168489093-beep/clipforge-local/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/168489093-beep/clipforge-local?include_prereleases&label=release)](https://github.com/168489093-beep/clipforge-local/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-A small offline tool for turning long gameplay recordings into short, upload-ready clips. ClipForge uses Python and FFmpeg, so no AI account, API key, cloud video processing, or paid service is required.
+A small offline tool for turning long gameplay recordings into short, upload-ready 9:16 clips (YouTube Shorts, TikTok, Reels, Douyin). ClipForge uses **Python + FFmpeg**, so no AI account, API key, cloud video processing, or paid service is required.
 
-[中文说明](#中文说明) · [First export / 第一次导出](docs/quick-start.md)
+[中文说明](#中文说明) · [First export / 第一次导出](docs/quick-start.md) · [Releases](https://github.com/168489093-beep/clipforge-local/releases)
+
+## Who it's for
+
+- Creators and editors turning long gameplay recordings or VODs into vertical short clips without uploading raw footage.
+- Players who want to keep the full game HUD readable in 9:16 instead of blindly cropping the center.
+- Anyone who prefers predictable, repeatable CSV + FFmpeg batch exports before polishing in CapCut/Jianying, Premiere Pro, or DaVinci Resolve.
+
+## Vertical framing modes
+
+| Mode | Result | Best for |
+| --- | --- | --- |
+| `blur` *(GUI default)* | Full gameplay frame in the center + blurred duplicate background | Keeping HUDs, minimaps, and kill feeds readable on 9:16 |
+| `fit` *(CLI default)* | Full frame preserved with letterboxing | Quick review or archival cuts with zero background clutter |
+| `crop` | Center-cropped to fill the vertical frame | Action tightly centered in the middle of the screen |
+
+An optional `--trim-bottom` (even pixels) removes a baked-in replay control bar before resizing.
 
 ## What it does
 
@@ -45,11 +63,11 @@ Run from the project directory:
 python3 clipforge_gui.py
 ```
 
-The bilingual desktop window lets you select a local recording and output folder, add or edit timestamp markers, scan audio candidates, import or export CSV, choose frame dimensions, fit/crop/blur, optional bottom trim and mute, preview the planned cuts, and export several H.264 MP4 clips. Export and scanning run on a background thread so the window remains responsive. Review markers and save them to a CSV before closing.
+The bilingual desktop window lets you select a local recording and output folder, add or edit timestamp markers, scan audio candidates, import or export CSV, choose frame dimensions, `fit`/`crop`/`blur`, optional bottom trim and mute, preview the planned cuts, and export several H.264 MP4 clips. Export and scanning run on a background thread so the window remains responsive. Review markers and save them to a CSV before closing.
 
-If Tkinter is missing on macOS, use a Python distribution distributed with Tk, or install the matching Homebrew python-tk formula for your Python version. Verify that the same `python3` can open the Tk test window before launching.
+If Tkinter is missing on macOS, use a Python distribution distributed with Tk, or install the matching Homebrew `python-tk` formula for your Python version. Verify that the same `python3` can open the Tk test window before launching.
 
-The GUI defaults to blur framing. Trim is measured in even input pixels, defaults to zero, and is optional; review a test export to avoid cropping the HUD. The GUI does not edit the original source, overwrite existing output files, or automatically upload media. If you prefer command-line use, follow the steps below.
+The GUI defaults to `blur` framing. Trim is measured in even input pixels, defaults to zero, and is optional; review a test export to avoid cropping the HUD. The GUI does not edit the original source, overwrite existing output files, or automatically upload media. If you prefer command-line use, follow the steps below.
 
 ## CLI quick start
 
@@ -98,7 +116,7 @@ Outputs are named `001-first-highlight.mp4`, etc. An out-of-range marker fails t
 
 ## Privacy and limitations
 
-All media processing is local; there is no upload or telemetry. Only use audio and footage you have the rights to edit and publish. No music is automatically added. Audio ranking uses mono RMS per second and minimum spacing; it does not understand the game. Preview center crops for off-center gameplay; blur keeps the foreground frame visible and uses a blurred duplicate behind it. Review the optional bottom crop in a short test first; trimming the wrong amount can cut off game UI. Trim applies to the input frame before resizing; rotated or unusual captures may need separate handling. Original audio is retained by default; use `--mute` to omit it. Export requires a filesystem that allows hard links for non-overwriting atomic finalization. Some removable filesystems (e.g. FAT) may require choosing a different output directory. If a batch fails, previously completed clips are preserved.
+All media processing is local; there is no upload or telemetry. Only use audio and footage you have the rights to edit and publish. No music is automatically added. Audio ranking uses mono RMS per second and minimum spacing; it does not understand the game. Preview center crops for off-center gameplay; `blur` keeps the foreground frame visible and uses a blurred duplicate behind it. Review the optional bottom crop in a short test first; trimming the wrong amount can cut off game UI. Trim applies to the input frame before resizing; rotated or unusual captures may need separate handling. Original audio is retained by default; use `--mute` to omit it. Export requires a filesystem that allows hard links for non-overwriting atomic finalization. Some removable filesystems (e.g. FAT) may require choosing a different output directory. If a batch fails, previously completed clips are preserved.
 
 ## Development and status
 
@@ -108,7 +126,7 @@ Version 0.4.0 improves first-run setup and introduces a synthetic demo and cross
 python3 -m unittest discover -s tests -v
 ```
 
-Core and marker helpers tested with Python 3.12 / FFmpeg 7.1 on Linux. The desktop smoke test requires a graphical display; GitHub Actions includes Linux/Xvfb plus macOS and Windows jobs for pushes and pull requests. See the actual run results for platform status. macOS and Windows still need real-device validation. A private real-game replay was tested via the CLI on Linux; see the [anonymized field-test notes](docs/field-test-2026-12-31.md). macOS and Windows device validation remain pending. Feedback and reproducible bug reports are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md) and the [release checklist](RELEASING.md).
+Core and marker helpers tested with Python 3.12 / FFmpeg 7.1 on Linux. The desktop smoke test requires a graphical display; GitHub Actions includes Linux/Xvfb plus macOS and Windows jobs for pushes and pull requests. See the actual run results for platform status. macOS and Windows still need real-device validation. A private real-game replay was tested via the CLI on Linux; see the [anonymized field-test notes](docs/field-test-2026-12-31.md). Feedback and reproducible bug reports are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md) and the [release checklist](RELEASING.md).
 
 Licensed under [MIT](LICENSE).
 
@@ -116,7 +134,23 @@ Licensed under [MIT](LICENSE).
 
 ## 中文说明
 
-ClipForge Local 是一个基于 Python 和 FFmpeg 的本地游戏视频批量剪辑工具。目前的 v0.4.0 支持桌面图形界面、模糊背景竖屏与可选底部裁除，同时支持时间点标记、根据音量推荐候选高光、按高光前后时长截取、9:16 竖屏导出，以及保留全部画面或居中裁剪。它不会识别击杀、自动配乐或把素材上传云端。
+ClipForge Local 是一个基于 **Python + FFmpeg** 的本地游戏视频批量剪辑工具。目前的 **v0.4.0** 支持桌面图形界面、模糊背景竖屏与可选底部裁除，同时支持时间点标记、根据音量推荐候选高光、按高光前后时长截取、9:16 竖屏导出，以及保留全部画面或居中裁剪。它不会识别击杀、自动配乐或把素材上传云端。
+
+### 适用场景
+
+- 游戏主播/剪辑手批量把长录像切成竖屏粗剪，之后再导入剪映、Premiere Pro 或 DaVinci Resolve 精剪。
+- 想在 9:16 竖屏中完整保留游戏 HUD / 小地图 / 击杀提示，不想暴力居中裁切。
+- 希望所有处理都在本地完成，不上传原始录像、不修改源文件、不覆盖已有成片。
+
+### 竖屏构图模式对比
+
+| 模式 | 效果 | 适合场景 |
+| --- | --- | --- |
+| `blur`（GUI 默认） | 中间保留完整画面 + 上下模糊背景填充 | 保留游戏 HUD、小地图与 UI，观感自然 |
+| `fit`（CLI 默认） | 完整画面保留，上下黑边 | 快速预览、归档 |
+| `crop` | 居中裁剪铺满竖屏 | 画面焦点始终在正中 |
+
+### 快速上手
 
 安装好 Python（含 Tkinter）和 FFmpeg 后，按[快速入门](docs/quick-start.md)启动（Windows 双击启动脚本；Mac 使用终端），也可以运行 `python3 start_clipforge.py` 打开图形界面。选择真实录像，添加或扫描高光标记，手动核对并保存 CSV，预检查后批量导出。不想使用命令行的用户可以全程在界面内完成剪辑。请不要提交游戏录像到代码仓库。
 

@@ -4,7 +4,7 @@
 
 A small offline tool for turning long gameplay recordings into short, upload-ready clips. ClipForge uses Python and FFmpeg, so no AI account, API key, cloud video processing, or paid service is required.
 
-[中文说明](#中文说明)
+[中文说明](#中文说明) · [First export / 第一次导出](docs/quick-start.md)
 
 ## What it does
 
@@ -13,6 +13,10 @@ A small offline tool for turning long gameplay recordings into short, upload-rea
 - Export batches as H.264 MP4 with AAC audio, optionally muted. Default output is 1080×1920 (9:16).
 - Keep the full frame with letterboxing (`fit`), fill the frame by cropping the center (`crop`), or keep the HUD while filling the margins with a blurred duplicate of the source (`blur`). An optional bottom-pixel trim removes a baked-in replay control bar.
 - Preview cut times with a dry run, validate all markers before encoding, and refuse to overwrite existing clips. Source files remain unchanged.
+
+## Get started
+
+Download the [current preview source ZIP](https://github.com/168489093-beep/clipforge-local/releases), extract it and follow the [step-by-step quick start](docs/quick-start.md). Use the Windows/macOS launch scripts or `python3 start_clipforge.py`. The launcher detects missing Python/Tk/FFmpeg prerequisites; no software is installed automatically. A generated silent demo is available so you can try a first export without private footage.
 
 ## Requirements
 
@@ -33,7 +37,7 @@ sudo apt install python3 ffmpeg
 
 On Windows, install Python and FFmpeg, add both to PATH, and use `python` instead of `python3` below.
 
-## Desktop GUI (v0.3)
+## Desktop GUI
 
 Run from the project directory:
 
@@ -98,13 +102,13 @@ All media processing is local; there is no upload or telemetry. Only use audio a
 
 ## Development and status
 
-Version 0.3.0 adds blur framing and optional bottom trim following a real 4:3 replay recording test, while retaining the desktop UI and CLI. The tests cover timestamp validation, safe filenames, CSV parsing, input bounds, audio candidate scanning, actual FFmpeg encoding, fit/crop sizing, optional audio and overwrite protection. Integration fixtures are generated locally using test patterns and a non-musical test tone; no third-party gameplay is included.
+Version 0.4.0 improves first-run setup and introduces a synthetic demo and cross-platform CI configuration. Version 0.3 introduced blur framing and bottom trim following a real 4:3 replay recording test. The tests cover timestamp validation, safe filenames, CSV parsing, input bounds, audio candidate scanning, actual FFmpeg encoding, fit/crop sizing, optional audio and overwrite protection. Integration fixtures are generated locally using test patterns and a non-musical test tone; no third-party gameplay is included.
 
 ```sh
 python3 -m unittest discover -s tests -v
 ```
 
-Core and marker helpers tested with Python 3.12 / FFmpeg 7.1 on Linux. The desktop smoke test requires a graphical display; GitHub Actions uses Xvfb and runs the full suite for pushes and pull requests. macOS and Windows still need real-device validation. A private real-game replay was tested via the CLI on Linux; see the [anonymized field-test notes](docs/field-test-2026-12-31.md). macOS and Windows device validation remain pending. Feedback and reproducible bug reports are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md) and the [release checklist](RELEASING.md).
+Core and marker helpers tested with Python 3.12 / FFmpeg 7.1 on Linux. The desktop smoke test requires a graphical display; GitHub Actions includes Linux/Xvfb plus macOS and Windows jobs for pushes and pull requests. See the actual run results for platform status. macOS and Windows still need real-device validation. A private real-game replay was tested via the CLI on Linux; see the [anonymized field-test notes](docs/field-test-2026-12-31.md). macOS and Windows device validation remain pending. Feedback and reproducible bug reports are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md) and the [release checklist](RELEASING.md).
 
 Licensed under [MIT](LICENSE).
 
@@ -112,9 +116,9 @@ Licensed under [MIT](LICENSE).
 
 ## 中文说明
 
-ClipForge Local 是一个基于 Python 和 FFmpeg 的本地游戏视频批量剪辑工具。目前的 v0.3.0 支持桌面图形界面、模糊背景竖屏与可选底部裁除，同时支持时间点标记、根据音量推荐候选高光、按高光前后时长截取、9:16 竖屏导出，以及保留全部画面或居中裁剪。它不会识别击杀、自动配乐或把素材上传云端。
+ClipForge Local 是一个基于 Python 和 FFmpeg 的本地游戏视频批量剪辑工具。目前的 v0.4.0 支持桌面图形界面、模糊背景竖屏与可选底部裁除，同时支持时间点标记、根据音量推荐候选高光、按高光前后时长截取、9:16 竖屏导出，以及保留全部画面或居中裁剪。它不会识别击杀、自动配乐或把素材上传云端。
 
-安装好 Python（含 Tkinter）和 FFmpeg 后，运行 `python3 clipforge_gui.py` 打开图形界面。选择真实录像，添加或扫描高光标记，手动核对并保存 CSV，预检查后批量导出。不想使用命令行的用户可以全程在界面内完成剪辑。请不要提交游戏录像到代码仓库。
+安装好 Python（含 Tkinter）和 FFmpeg 后，按[快速入门](docs/quick-start.md)启动（Windows 双击启动脚本；Mac 使用终端），也可以运行 `python3 start_clipforge.py` 打开图形界面。选择真实录像，添加或扫描高光标记，手动核对并保存 CSV，预检查后批量导出。不想使用命令行的用户可以全程在界面内完成剪辑。请不要提交游戏录像到代码仓库。
 
 - 自动寻找音量高的候选片段：`python3 clipforge.py scan "match.mp4" --out markers.csv`
 - 用 Excel/WPS 或文本编辑器检查、修改 `markers.csv`，按需调整前后秒数。

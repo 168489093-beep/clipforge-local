@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 — 2026-12-31 (preview)
+
+- Added dependency diagnostics, launch scripts, and a bilingual quick-start guide.
+- Added a generated silent demo and two timestamp markers; existing demo folders are never overwritten.
+- Added startup tests and extended CI configuration to macOS and Windows. Platform results must be verified before claiming support.
+- Added a dedicated first-use feedback template.
+
 ## 0.3.0 — 2026-12-31
 
 - Added blur-background framing to preserve game HUDs when exporting vertical clips.

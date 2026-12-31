@@ -15,7 +15,7 @@ from array import array
 from dataclasses import dataclass
 from pathlib import Path
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 
 class ClipError(Exception):
@@ -119,16 +119,46 @@ def probe(source: Path) -> tuple[float, bool]:
     return duration, any(s.get("codec_type") == "audio" for s in data.get("streams", []))
 
 
-def video_filter(mode: str, size: tuple[int, int]) -> str:
-    w, h = size
-    if mode == "fit":
-        return (f"scale={w}:{h}:force_original_aspect_ratio=decrease:"
-                f"force_divisible_by=2,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1")
-    if mode == "crop":
-        return (f"scale={w}:{h}:force_original_aspect_ratio=increase:"
-                f"force_divisible_by=2,crop={w}:{h},setsar=1")
-    raise ClipError("Unknown framing mode.")
+def validate_trim(source: Path, trim_bottom: int) -> None:
+    """Optional even-pixel removal from the bottom of the input frame."""
+    if trim_bottom < 0 or trim_bottom % 2:
+        raise ClipError("Bottom trim must be a nonnegative even number of pixels.")
+    if not trim_bottom:
+        return
+    result = subprocess.run([require_binary("ffprobe"), "-v", "error",
+                             "-select_streams", "V:0", "-show_entries", "stream=height",
+                             "-of", "json", str(source.resolve())],
+                            capture_output=True, text=True)
+    if result.returncode:
+        raise ClipError(result.stderr.strip() or "Cannot inspect input height.")
+    try:
+        height = int(json.loads(result.stdout)["streams"][0]["height"])
+    except (IndexError, KeyError, TypeError, ValueError) as exc:
+        raise ClipError("Cannot determine input frame height.") from exc
+    if height - trim_bottom < 16:
+        raise ClipError(f"Bottom trim {trim_bottom}px leaves less than 16px of a {height}px frame.")
 
+
+def video_filter(mode: str, size: tuple[int, int], trim_bottom: int = 0) -> str:
+    w, h = size
+    if trim_bottom < 0 or trim_bottom % 2:
+        raise ClipError("Bottom trim must be a nonnegative even number of pixels.")
+    prefix = f"crop=iw:ih-{trim_bottom}:0:0," if trim_bottom else ""
+    scale_fit = f"scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2"
+    scale_crop = f"scale={w}:{h}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={w}:{h}"
+    if mode == "fit":
+        return prefix + f"{scale_fit},pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1"
+    if mode == "crop":
+        return prefix + f"{scale_crop},setsar=1"
+    if mode == "blur":
+        # Fill the vertical canvas with a blurred duplicate of the source.
+        # The foreground remains uncropped (apart from the optional trim).
+        radius = max(1, min(18, min(w, h) // 8))
+        return (prefix + f"split=2[background][foreground];"
+                f"[background]{scale_crop},setsar=1,boxblur={radius}:2[bg];"
+                f"[foreground]{scale_fit},setsar=1[fg];"
+                "[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1")
+    raise ClipError("Unknown framing mode.")
 
 def output_size(value: str) -> tuple[int, int]:
     try:
@@ -141,9 +171,10 @@ def output_size(value: str) -> tuple[int, int]:
 
 
 def render_one(source: Path, output: Path, start: float, end: float, mode: str,
-               size: tuple[int, int], crf: int, mute: bool) -> None:
+               size: tuple[int, int], crf: int, mute: bool, trim_bottom: int = 0) -> None:
     # Render to a temporary file beside the target. A failed encode never
     # leaves a misleading final file; hard-link atomically only if absent.
+    validate_trim(source, trim_bottom)
     output.parent.mkdir(parents=True, exist_ok=True)
     if output.exists():
         raise ClipError(f"Refusing to overwrite {output}")
@@ -156,7 +187,7 @@ def render_one(source: Path, output: Path, start: float, end: float, mode: str,
             cmd += ["-an"]
         else:
             cmd += ["-map", "0:a:0?", "-c:a", "aac", "-b:a", "128k"]
-        cmd += ["-vf", video_filter(mode, size), "-c:v", "libx264",
+        cmd += ["-vf", video_filter(mode, size, trim_bottom), "-c:v", "libx264",
                 "-preset", "fast", "-crf", str(crf), "-pix_fmt", "yuv420p",
                 "-movflags", "+faststart", "-map_metadata", "-1",
                 "-map_chapters", "-1", str(staging)]
@@ -241,9 +272,10 @@ def main(argv=None) -> int:
     render.add_argument("--out", type=Path, required=True)
     render.add_argument("--before", type=timestamp, default=5.)
     render.add_argument("--after", type=timestamp, default=10.)
-    render.add_argument("--mode", choices=["fit", "crop"], default="fit")
+    render.add_argument("--mode", choices=["fit", "crop", "blur"], default="fit")
     render.add_argument("--size", type=output_size, default=(1080, 1920))
     render.add_argument("--crf", type=int, default=20)
+    render.add_argument("--trim-bottom", type=int, default=0, help="Remove replay controls: even pixels from input bottom (default 0).")
     render.add_argument("--mute", action="store_true", help="Omit original audio.")
     render.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
@@ -267,11 +299,12 @@ def main(argv=None) -> int:
             return 0
         if not 0 <= args.crf <= 51:
             raise ClipError("CRF must be in the range 0–51.")
+        validate_trim(args.video, args.trim_bottom)
         jobs = plan(args.video, args.markers, args.out, args.before, args.after)
         for start, end, output in jobs:
             print(f"{start:.3f}–{end:.3f}s → {output}", flush=True)
             if not args.dry_run:
-                render_one(args.video, output, start, end, args.mode, args.size, args.crf, args.mute)
+                render_one(args.video, output, start, end, args.mode, args.size, args.crf, args.mute, args.trim_bottom)
         return 0
     except (ClipError, OSError, json.JSONDecodeError, csv.Error) as e:
         print(f"Error: {e}", file=sys.stderr)

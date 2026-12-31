@@ -66,6 +66,8 @@ class DesktopSmoke(unittest.TestCase):
                 app.add()
                 self.assertEqual(len(app.markers()), 1)
                 app.size.set("180x320")
+                app.mode.set("blur")
+                app.trim_bottom.set("12")
                 app.mute.set(True)
                 app.start_render(False)
                 deadline = time.monotonic() + 25

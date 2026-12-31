@@ -2,15 +2,15 @@
 
 ClipForge Local is an early-stage offline editing tool. The following are proposals, **not promised features or evidence of user adoption**.
 
-## Current v0.2
+## Current v0.3
 - Local desktop UI and CLI
 - CSV marker-based cuts and audio peak candidates
-- Batch crop/fit exports, optional mute, source preservation
+- Batch crop/fit/blur exports, optional bottom trim/mute, source preservation
 - Automated test suite and issue reporting
 
 ## Validate next
-- Test the desktop workflow with real user-authorized gameplay on macOS.
-- Collect reproducible feedback on marker accuracy, UI clarity, and export framing. Do not upload private footage as an issue.
+- Test the desktop workflow on macOS; the v0.3 Linux CLI already handled a real private replay.
+- Collect more reproducible feedback on marker accuracy, UI clarity, and export framing. Do not upload private footage as an issue.
 - Check large/long files and multiple audio tracks; improve only where tests or user feedback identify need.
 
 ## Possible next additions (subject to feedback)

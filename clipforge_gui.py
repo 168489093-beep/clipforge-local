@@ -62,7 +62,8 @@ class ClipForgeApp:
         self.entries = []
         self.source = tk.StringVar()
         self.out = tk.StringVar()
-        self.mode = tk.StringVar(value="fit")
+        self.mode = tk.StringVar(value="blur")
+        self.trim_bottom = tk.StringVar(value="0")
         self.size = tk.StringVar(value="1080x1920")
         self.mute = tk.BooleanVar(value=False)
         self.quality = tk.StringVar(value="20")
@@ -160,7 +161,7 @@ class ClipForgeApp:
         ttk.Label(render, text="尺寸").grid(row=0, column=0)
         self.combo(render, self.size, ["1080x1920", "720x1280", "1920x1080", "1080x1080"], row=0, column=1, padx=5)
         ttk.Label(render, text="画面").grid(row=0, column=2, padx=(8, 0))
-        self.combo(render, self.mode, ["fit", "crop"], row=0, column=3, padx=5)
+        self.combo(render, self.mode, ["fit", "crop", "blur"], row=0, column=3, padx=5)
         ttk.Label(render, text="CRF").grid(row=0, column=4, padx=(8, 0))
         field = self.entry(render, self.quality, row=0, column=5)
         field.configure(width=4)
@@ -169,8 +170,13 @@ class ClipForgeApp:
         self.entries.append((chk, "normal"))
         self.button(render, "预检查 / Check", lambda: self.start_render(True), row=0, column=7, padx=4)
         self.button(render, "批量导出 / Export", lambda: self.start_render(False), row=0, column=8, padx=4)
-        ttk.Label(render, text="fit 保留全画面（黑边）；crop 居中裁切。音量候选不等于真实击杀，请人工复核。",
-                  style="Hint.TLabel").grid(row=1, column=0, columnspan=9, sticky="w", pady=(7, 0))
+        ttk.Label(render, text="底部裁除 / Trim px").grid(row=1, column=0, columnspan=2, sticky="w", pady=(7, 0))
+        trimfield = self.entry(render, self.trim_bottom, row=1, column=2, sticky="w", pady=(7, 0))
+        trimfield.configure(width=5)
+        ttk.Label(render, text="可选：去除回放控制条（偶数像素）；0 不裁 / Remove replay bar if needed.",
+                  style="Hint.TLabel").grid(row=1, column=3, columnspan=6, sticky="w", pady=(7, 0))
+        ttk.Label(render, text="fit 保留全画面（黑边）；crop 居中裁切；blur 保留画面并模糊填充背景。",
+                  style="Hint.TLabel").grid(row=2, column=0, columnspan=9, sticky="w", pady=(7, 0))
         self.log = tk.Text(body, height=6, wrap="word", state="disabled", font=("TkFixedFont", 10))
         self.log.grid(row=7, column=0, sticky="nsew", pady=(8, 4))
         footer = ttk.Frame(body)
@@ -286,17 +292,21 @@ class ClipForgeApp:
             out = Path(raw).expanduser()
             mode, size, mute = self.mode.get(), core.output_size(self.size.get()), self.mute.get()
             crf, markers = int(self.quality.get()), self.markers()
+            trim_bottom = int(self.trim_bottom.get())
+            if trim_bottom < 0 or trim_bottom % 2:
+                raise core.ClipError("Bottom trim must be a nonnegative even number of pixels.")
             if not 0 <= crf <= 51:
                 raise core.ClipError("CRF must be 0–51.")
         except (ValueError, core.ClipError) as exc:
             self.error(exc)
             return
         def work():
+            core.validate_trim(path, trim_bottom)
             jobs = build_jobs(path, out, markers)
             for n, (start, end, dest) in enumerate(jobs, 1):
                 self.events.put(("log", f"[{n}/{len(jobs)}] {start:.3f}–{end:.3f}s → {dest.name}"))
                 if not dry_run:
-                    core.render_one(path, dest, start, end, mode, size, crf, mute)
+                    core.render_one(path, dest, start, end, mode, size, crf, mute, trim_bottom)
             self.events.put(("log", "预检查完成 / Preflight passed." if dry_run else f"导出完成 / Exported {len(jobs)} clips to {out}"))
         self.run("预检查 / Checking…" if dry_run else "导出视频 / Exporting…", work)
 

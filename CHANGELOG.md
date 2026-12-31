@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — 2026-12-31
+
+- Added blur-background framing to preserve game HUDs when exporting vertical clips.
+- Added optional even-pixel bottom trim for baked-in replay controls, with preflight validation.
+- Added settings to the desktop and CLI, new FFmpeg integration tests, and updated the GUI smoke test.
+- Verified on a real 45-second, 4:3 replay recording supplied for private testing. Original footage is not included.
+- Documented observed limitations of audio-only highlight suggestions and framing.
+
 ## 0.2.0 — 2026-12-31
 
 - Added a bilingual Tkinter desktop workspace with file selection, editable markers, audio candidate scanning, CSV import/export, output settings and batch rendering.

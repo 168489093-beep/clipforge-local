@@ -101,6 +101,26 @@ class Integration(unittest.TestCase):
             self.assertNotEqual(self.run_cli(*cmd).returncode, 0)
             self.assertEqual(clip.read_bytes(), previous)
 
+    def test_blur_trim_and_validation(self):
+        markers = self.root / "blur-markers.csv"
+        markers.write_text("time,label,before,after\n2.5,blur,1,1\n")
+        out = self.root / "blur"
+        cmd = ["render", self.source, markers, "--out", out, "--size", "180x320", "--mode", "blur", "--trim-bottom", "12"]
+        ret = self.run_cli(*cmd)
+        self.assertEqual(ret.returncode, 0, ret.stderr)
+        clip = out / "001-blur.mp4"
+        data = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_format",
+                  "-show_streams", "-of", "json", str(clip)]))
+        stream = next(s for s in data["streams"] if s["codec_type"] == "video")
+        self.assertEqual((stream["width"], stream["height"]), (180, 320))
+        self.assertTrue(any(s["codec_type"] == "audio" for s in data["streams"]))
+        self.assertAlmostEqual(float(data["format"]["duration"]), 2.0, delta=0.2)
+        for invalid in ("-2", "3", "180"):
+            path = self.root / f"badtrim-{invalid}"
+            result = self.run_cli("render", self.source, markers, "--out", path, "--trim-bottom", invalid)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(path.exists())
+
     def test_preflight(self):
         markers = self.root / "invalid.csv"
         markers.write_text("time,label\n2,valid\n999,invalid\n")

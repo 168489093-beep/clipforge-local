@@ -11,7 +11,7 @@ A small offline tool for turning long gameplay recordings into short, upload-rea
 - Read timestamp markers from a CSV and trim clips around them, automatically clamping the cuts to the recording's boundaries.
 - Suggest candidate markers by scanning audio volume. This is a simple peak heuristic, **not** game-aware kill detection or a trained highlight model. Review candidates before rendering.
 - Export batches as H.264 MP4 with AAC audio, optionally muted. Default output is 1080×1920 (9:16).
-- Keep the full frame with letterboxing (`fit`) or fill the frame by cropping the center (`crop`).
+- Keep the full frame with letterboxing (`fit`), fill the frame by cropping the center (`crop`), or keep the HUD while filling the margins with a blurred duplicate of the source (`blur`). An optional bottom-pixel trim removes a baked-in replay control bar.
 - Preview cut times with a dry run, validate all markers before encoding, and refuse to overwrite existing clips. Source files remain unchanged.
 
 ## Requirements
@@ -33,7 +33,7 @@ sudo apt install python3 ffmpeg
 
 On Windows, install Python and FFmpeg, add both to PATH, and use `python` instead of `python3` below.
 
-## Desktop GUI (v0.2)
+## Desktop GUI (v0.3)
 
 Run from the project directory:
 
@@ -41,11 +41,11 @@ Run from the project directory:
 python3 clipforge_gui.py
 ```
 
-The bilingual desktop window lets you select a local recording and output folder, add or edit timestamp markers, scan audio candidates, import or export CSV, choose frame dimensions, fit/crop and mute, preview the planned cuts, and export several H.264 MP4 clips. Export and scanning run on a background thread so the window remains responsive. Review markers and save them to a CSV before closing.
+The bilingual desktop window lets you select a local recording and output folder, add or edit timestamp markers, scan audio candidates, import or export CSV, choose frame dimensions, fit/crop/blur, optional bottom trim and mute, preview the planned cuts, and export several H.264 MP4 clips. Export and scanning run on a background thread so the window remains responsive. Review markers and save them to a CSV before closing.
 
 If Tkinter is missing on macOS, use a Python distribution distributed with Tk, or install the matching Homebrew python-tk formula for your Python version. Verify that the same `python3` can open the Tk test window before launching.
 
-The GUI does not edit the original source, overwrite existing output files, or automatically upload media. If you prefer command-line use, follow the steps below.
+The GUI defaults to blur framing. Trim is measured in even input pixels, defaults to zero, and is optional; review a test export to avoid cropping the HUD. The GUI does not edit the original source, overwrite existing output files, or automatically upload media. If you prefer command-line use, follow the steps below.
 
 ## CLI quick start
 
@@ -84,21 +84,27 @@ The GUI does not edit the original source, overwrite existing output files, or a
    python3 clipforge.py render "match.mp4" markers.csv --out cropped --mode crop --size 720x1280 --mute
    ```
 
+6. For replay recordings with a baked-in bottom strip, use the blurred layout and optionally trim the strip. The exact number must be measured for that recording; the example removes 62 pixels:
+
+   ```sh
+   python3 clipforge.py render "match.mp4" markers.csv --out blurred --mode blur --trim-bottom 62
+   ```
+
 Outputs are named `001-first-highlight.mp4`, etc. An out-of-range marker fails the preflight; a marker close to the start or end is clipped to the source bounds. A blank before/after cell uses the defaults (5 and 10 seconds); override with CLI flags. H.264 quality can be changed with `--crf` (lower is higher quality).
 
 ## Privacy and limitations
 
-All media processing is local; there is no upload or telemetry. Only use audio and footage you have the rights to edit and publish. No music is automatically added. Audio ranking uses mono RMS per second and minimum spacing; it does not understand the game. Preview center crops for off-center gameplay. Original audio is retained by default; use `--mute` to omit it. Export requires a filesystem that allows hard links for non-overwriting atomic finalization. Some removable filesystems (e.g. FAT) may require choosing a different output directory. If a batch fails, previously completed clips are preserved.
+All media processing is local; there is no upload or telemetry. Only use audio and footage you have the rights to edit and publish. No music is automatically added. Audio ranking uses mono RMS per second and minimum spacing; it does not understand the game. Preview center crops for off-center gameplay; blur keeps the foreground frame visible and uses a blurred duplicate behind it. Review the optional bottom crop in a short test first; trimming the wrong amount can cut off game UI. Trim applies to the input frame before resizing; rotated or unusual captures may need separate handling. Original audio is retained by default; use `--mute` to omit it. Export requires a filesystem that allows hard links for non-overwriting atomic finalization. Some removable filesystems (e.g. FAT) may require choosing a different output directory. If a batch fails, previously completed clips are preserved.
 
 ## Development and status
 
-Version 0.2.0 adds a desktop UI while retaining the original CLI. The tests cover timestamp validation, safe filenames, CSV parsing, input bounds, audio candidate scanning, actual FFmpeg encoding, fit/crop sizing, optional audio and overwrite protection. Integration fixtures are generated locally using test patterns and a non-musical test tone; no third-party gameplay is included.
+Version 0.3.0 adds blur framing and optional bottom trim following a real 4:3 replay recording test, while retaining the desktop UI and CLI. The tests cover timestamp validation, safe filenames, CSV parsing, input bounds, audio candidate scanning, actual FFmpeg encoding, fit/crop sizing, optional audio and overwrite protection. Integration fixtures are generated locally using test patterns and a non-musical test tone; no third-party gameplay is included.
 
 ```sh
 python3 -m unittest discover -s tests -v
 ```
 
-Core and marker helpers tested with Python 3.12 / FFmpeg 7.1 on Linux. The desktop smoke test requires a graphical display; GitHub Actions uses Xvfb and runs the full suite for pushes and pull requests. macOS and Windows still need real-device validation. Real-game footage validation is pending. Feedback and reproducible bug reports are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md) and the [release checklist](RELEASING.md).
+Core and marker helpers tested with Python 3.12 / FFmpeg 7.1 on Linux. The desktop smoke test requires a graphical display; GitHub Actions uses Xvfb and runs the full suite for pushes and pull requests. macOS and Windows still need real-device validation. A private real-game replay was tested via the CLI on Linux; see the [anonymized field-test notes](docs/field-test-2026-12-31.md). macOS and Windows device validation remain pending. Feedback and reproducible bug reports are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md) and the [release checklist](RELEASING.md).
 
 Licensed under [MIT](LICENSE).
 
@@ -106,7 +112,7 @@ Licensed under [MIT](LICENSE).
 
 ## 中文说明
 
-ClipForge Local 是一个基于 Python 和 FFmpeg 的本地游戏视频批量剪辑工具。目前的 v0.2.0 新增桌面图形界面，同时支持时间点标记、根据音量推荐候选高光、按高光前后时长截取、9:16 竖屏导出，以及保留全部画面或居中裁剪。它不会识别击杀、自动配乐或把素材上传云端。
+ClipForge Local 是一个基于 Python 和 FFmpeg 的本地游戏视频批量剪辑工具。目前的 v0.3.0 支持桌面图形界面、模糊背景竖屏与可选底部裁除，同时支持时间点标记、根据音量推荐候选高光、按高光前后时长截取、9:16 竖屏导出，以及保留全部画面或居中裁剪。它不会识别击杀、自动配乐或把素材上传云端。
 
 安装好 Python（含 Tkinter）和 FFmpeg 后，运行 `python3 clipforge_gui.py` 打开图形界面。选择真实录像，添加或扫描高光标记，手动核对并保存 CSV，预检查后批量导出。不想使用命令行的用户可以全程在界面内完成剪辑。请不要提交游戏录像到代码仓库。
 
@@ -114,6 +120,6 @@ ClipForge Local 是一个基于 Python 和 FFmpeg 的本地游戏视频批量剪
 - 用 Excel/WPS 或文本编辑器检查、修改 `markers.csv`，按需调整前后秒数。
 - 预检查：`python3 clipforge.py render "match.mp4" markers.csv --out outputs --dry-run`
 - 批量导出：`python3 clipforge.py render "match.mp4" markers.csv --out outputs`
-- 默认输出 1080×1920 MP4，完整画面有黑边。如果要铺满竖屏，使用 `--mode crop`；不保留原声音时加 `--mute`。已有输出不会被覆盖。
+- 默认输出 1080×1920 MP4，完整画面有黑边。如果要铺满竖屏，使用 `--mode crop`（可能丢失游戏 HUD），或使用 `--mode blur` 保留完整前景并填充模糊背景。若回放底部有控制条，可在试剪后调整 `--trim-bottom`（偶数像素，默认 0）。不保留原声音时加 `--mute`。已有输出不会被覆盖。
 
 音量候选不等于真正的精彩操作；优先使用游戏内置高光标记或自己挑选的时间点。导出后可以继续在剪映、Premiere Pro 或 DaVinci Resolve 中剪辑。

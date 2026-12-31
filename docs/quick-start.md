@@ -21,7 +21,7 @@ Use `--check` to report missing runtime components. It does not test a desktop d
 1. Run `python3 start_clipforge.py --demo demo` (Windows: `py -3 start_clipforge.py --demo demo`). It creates a *new* folder containing a silent generated test pattern and two markers. The folder must not already exist.
 2. Open the desktop app. Choose `demo/demo-pattern.mp4` and a new output folder.
 3. Import `demo/markers.csv`. Set 720×1280, blur, trim 0.
-4. Preview planned cuts, then export. Play both clips in your normal player.
+4. Select a marker and click **画面预览 / Preview**. Compare the source and actual export framing, jump across the interval, adjust the optional even-pixel trim, then Apply. Check planned cuts and export. Play both clips in your normal player.
 5. To provide feedback, use [GitHub Issues](https://github.com/168489093-beep/clipforge-local/issues/new/choose). Share OS, Python/FFmpeg versions and steps; never upload private recordings, credentials or unrelated files.
 
 ## 中文快速步骤

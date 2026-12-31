@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 — 2026-12-31 (preview)
+
+- Added side-by-side original and export still-frame comparison with the real FFmpeg framing filter.
+- Added start/marker/near-end controls and interval seeking plus adjustable even-pixel bottom trim with Apply/Close.
+- Render previews in background workers; discard stale results and preserve the source.
+- Added preview backend and native GUI regression tests.
+- Motivated by actual Apple Silicon Mac testing of a privately supplied 45-second replay: 17 tests passed and two HD vertical clips exported successfully; source media is not published.
+
 ## 0.4.0 — 2026-12-31 (preview)
 
 - Added dependency diagnostics, launch scripts, and a bilingual quick-start guide.

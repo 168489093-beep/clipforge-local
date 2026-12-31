@@ -10,6 +10,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 import clipforge as core
+from clipforge_preview import FramePreview
 
 
 def parse_marker(values: tuple[str, str, str, str]) -> core.Marker:
@@ -130,6 +131,7 @@ class ClipForgeApp:
         ttk.Label(tools, text="间隔秒").grid(row=0, column=5, padx=(8, 2))
         item = self.entry(tools, self.spacing, row=0, column=6)
         item.configure(width=5)
+        self.button(tools, "画面预览 / Preview", self.open_preview, row=0, column=7, padx=(12, 0))
         markerbox = ttk.LabelFrame(body, text="02   高光标记 / Review markers before rendering", padding=8)
         markerbox.grid(row=4, column=0, sticky="nsew")
         markerbox.columnconfigure(0, weight=1)
@@ -282,6 +284,26 @@ class ClipForgeApp:
             markers = [core.Marker(t, f"audio-candidate-{i:02d}", 5, 10) for i, (t, _) in enumerate(candidates, 1)]
             self.events.put(("markers", markers))
         self.run("扫描音量 / Scanning audio…", work)
+
+    def open_preview(self):
+        try:
+            path = self.source_path()
+            selected = self.table.selection()
+            if len(selected) > 1:
+                raise core.ClipError("请选择一个高光点 / Select a single marker to preview.")
+            marker = parse_marker(tuple(self.table.item(selected[0], "values"))) if selected else parse_marker(self.values())
+            trim = int(self.trim_bottom.get())
+            if trim < 0 or trim % 2:
+                raise core.ClipError("Bottom trim must be a nonnegative even number of pixels.")
+            size = core.output_size(self.size.get())
+        except (ValueError, core.ClipError) as exc:
+            self.error(exc)
+            return None
+        def apply_settings(mode, trim):
+            self.mode.set(mode)
+            self.trim_bottom.set(str(trim))
+            self.write(f"预览设置已应用 / Applied preview settings: {mode}, trim {trim}px.")
+        return FramePreview(self.root, path, marker, self.mode.get(), size, trim, apply_settings)
 
     def start_render(self, dry_run):
         try:

@@ -67,6 +67,8 @@ The bilingual desktop window lets you select a local recording and output folder
 
 If Tkinter is missing on macOS, use a Python distribution distributed with Tk, or install the matching Homebrew `python-tk` formula for your Python version. Verify that the same `python3` can open the Tk test window before launching.
 
+New in v0.5: select a marker (or enter a timestamp and lead/trail lengths) and press **画面预览 / Preview**. Jump to the start, highlight, or near the end, or seek within the interval. A read-only still frame from the source is shown beside the export composition generated with the actual FFmpeg filter. Change fit/crop/blur and drag the bottom-trim slider (even pixels) or use ±2/0; then choose Apply to update the batch settings. This is a still-frame preview, not a video player or automatic highlight detector. Preview does not modify the source or create output files.
+
 The GUI defaults to `blur` framing. Trim is measured in even input pixels, defaults to zero, and is optional; review a test export to avoid cropping the HUD. The GUI does not edit the original source, overwrite existing output files, or automatically upload media. If you prefer command-line use, follow the steps below.
 
 ## CLI quick start
@@ -120,13 +122,13 @@ All media processing is local; there is no upload or telemetry. Only use audio a
 
 ## Development and status
 
-Version 0.4.0 improves first-run setup and introduces a synthetic demo and cross-platform CI configuration. Version 0.3 introduced blur framing and bottom trim following a real 4:3 replay recording test. The tests cover timestamp validation, safe filenames, CSV parsing, input bounds, audio candidate scanning, actual FFmpeg encoding, fit/crop sizing, optional audio and overwrite protection. Integration fixtures are generated locally using test patterns and a non-musical test tone; no third-party gameplay is included.
+Version 0.5.0 adds a read-only still-frame comparison and crop controls to the desktop editor. Version 0.4 introduced first-run setup, a synthetic demo and cross-platform CI configuration. Version 0.3 introduced blur framing and bottom trim following a real 4:3 replay recording test. The tests cover timestamp validation, safe filenames, CSV parsing, input bounds, audio candidate scanning, actual FFmpeg encoding, fit/crop sizing, optional audio and overwrite protection. Integration fixtures are generated locally using test patterns and a non-musical test tone; no third-party gameplay is included.
 
 ```sh
 python3 -m unittest discover -s tests -v
 ```
 
-Core and marker helpers tested with Python 3.12 / FFmpeg 7.1 on Linux. The desktop smoke test requires a graphical display; GitHub Actions includes Linux/Xvfb plus macOS and Windows jobs for pushes and pull requests. See the actual run results for platform status. macOS and Windows still need real-device validation. A private real-game replay was tested via the CLI on Linux; see the [anonymized field-test notes](docs/field-test-2026-12-31.md). Feedback and reproducible bug reports are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md) and the [release checklist](RELEASING.md).
+Core and marker helpers tested with Python 3.12 / FFmpeg 7.1 on Linux. The desktop smoke test requires a graphical display; GitHub Actions includes Linux/Xvfb plus macOS and Windows jobs for pushes and pull requests. See the actual run results for platform status. Native Apple Silicon macOS validation with a private replay was completed for v0.5: [anonymized field-test notes](docs/field-test-macos-preview-2026-12-31.md). Windows real-device testing outside hosted CI is still pending. A private real-game replay was tested via the CLI on Linux; see the [anonymized field-test notes](docs/field-test-2026-12-31.md). Feedback and reproducible bug reports are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md) and the [release checklist](RELEASING.md).
 
 Licensed under [MIT](LICENSE).
 
@@ -134,7 +136,7 @@ Licensed under [MIT](LICENSE).
 
 ## 中文说明
 
-ClipForge Local 是一个基于 **Python + FFmpeg** 的本地游戏视频批量剪辑工具。目前的 **v0.4.0** 支持桌面图形界面、模糊背景竖屏与可选底部裁除，同时支持时间点标记、根据音量推荐候选高光、按高光前后时长截取、9:16 竖屏导出，以及保留全部画面或居中裁剪。它不会识别击杀、自动配乐或把素材上传云端。
+ClipForge Local 是一个基于 **Python + FFmpeg** 的本地游戏视频批量剪辑工具。目前的 **v0.5.0** 支持桌面图形界面、模糊背景竖屏与可选底部裁除，同时支持时间点标记、根据音量推荐候选高光、按高光前后时长截取、9:16 竖屏导出，以及保留全部画面或居中裁剪。它不会识别击杀、自动配乐或把素材上传云端。v0.5 新增原图与成片静帧对比、起点/高光/终点跳转以及底部裁除滑条，点击“应用设置”将构图同步到导出。静帧不等于完整视频预览。
 
 ### 适用场景
 

@@ -1,0 +1,103 @@
+# ClipForge Local
+
+A small offline tool for turning long gameplay recordings into short, upload-ready clips. ClipForge uses Python and FFmpeg, so no AI account, API key, cloud video processing, or paid service is required.
+
+[中文说明](#中文说明)
+
+## What it does
+
+- Read timestamp markers from a CSV and trim clips around them, automatically clamping the cuts to the recording's boundaries.
+- Suggest candidate markers by scanning audio volume. This is a simple peak heuristic, **not** game-aware kill detection or a trained highlight model. Review candidates before rendering.
+- Export batches as H.264 MP4 with AAC audio, optionally muted. Default output is 1080×1920 (9:16).
+- Keep the full frame with letterboxing (`fit`) or fill the frame by cropping the center (`crop`).
+- Preview cut times with a dry run, validate all markers before encoding, and refuse to overwrite existing clips. Source files remain unchanged.
+
+## Requirements
+
+- Python 3.10+ (standard library only)
+- FFmpeg and FFprobe in PATH, with the libx264 encoder. Install from a trusted package manager or the [official FFmpeg downloads](https://ffmpeg.org/download.html).
+
+On macOS with Homebrew already installed:
+
+```sh
+brew install python ffmpeg
+```
+
+On Ubuntu/Debian:
+
+```sh
+sudo apt install python3 ffmpeg
+```
+
+On Windows, install Python and FFmpeg, add both to PATH, and use `python` instead of `python3` below.
+
+## Quick start
+
+1. Clone or download this repository. Open a terminal in the project directory.
+2. Copy `markers.example.csv` to `markers.csv`. Edit it with a text editor or spreadsheet application and save it as CSV. Each row is the highlight time and optional before/after durations in seconds.
+
+   ```csv
+   time,label,before,after
+   00:12.5,first-highlight,5,8
+   01:05,second-highlight,4,10
+   ```
+
+3. Alternatively, suggest candidate moments from loud sounds:
+
+   ```sh
+   python3 clipforge.py scan "match.mp4" --out markers.csv --count 8 --spacing 12
+   ```
+
+   Review the generated CSV against the source footage. Loud voice, music, and background noise can trigger false positives; quiet highlights can be missed. Without audio, create markers manually.
+
+4. Inspect the planned cuts first:
+
+   ```sh
+   python3 clipforge.py render "match.mp4" markers.csv --out outputs --dry-run
+   ```
+
+5. Export vertical clips. By default, the full frame is preserved; useful for gameplay HUDs.
+
+   ```sh
+   python3 clipforge.py render "match.mp4" markers.csv --out outputs
+   ```
+
+   Use a separate directory for a 720×1280 center-cropped version without audio:
+
+   ```sh
+   python3 clipforge.py render "match.mp4" markers.csv --out cropped --mode crop --size 720x1280 --mute
+   ```
+
+Outputs are named `001-first-highlight.mp4`, etc. An out-of-range marker fails the preflight; a marker close to the start or end is clipped to the source bounds. A blank before/after cell uses the defaults (5 and 10 seconds); override with CLI flags. H.264 quality can be changed with `--crf` (lower is higher quality).
+
+## Privacy and limitations
+
+All media processing is local; there is no upload or telemetry. Only use audio and footage you have the rights to edit and publish. No music is automatically added. Audio ranking uses mono RMS per second and minimum spacing; it does not understand the game. Preview center crops for off-center gameplay. Original audio is retained by default; use `--mute` to omit it. Export requires a filesystem that allows hard links for non-overwriting atomic finalization. Some removable filesystems (e.g. FAT) may require choosing a different output directory. If a batch fails, previously completed clips are preserved.
+
+## Development and status
+
+Version 0.1.0 is an initial CLI release. The tests cover timestamp validation, safe filenames, CSV parsing, input bounds, audio candidate scanning, actual FFmpeg encoding, fit/crop sizing, optional audio and overwrite protection. Integration fixtures are generated locally using test patterns and a non-musical test tone; no third-party gameplay is included.
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+Tested with Python 3.12 / FFmpeg 7.1 on Linux. macOS and Windows use the same CLI but have not yet been independently tested. Feedback and reproducible bug reports are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Licensed under [MIT](LICENSE).
+
+---
+
+## 中文说明
+
+ClipForge Local 是一个基于 Python 和 FFmpeg 的本地游戏视频批量剪辑工具。目前的 v0.1.0 支持时间点标记、根据音量推荐候选高光、按高光前后时长截取、9:16 竖屏导出，以及保留全部画面或居中裁剪。它不会识别击杀、自动配乐或把素材上传云端。
+
+安装好 Python 和 FFmpeg 后，将录像放进你自己的工作目录；不要提交游戏录像到代码仓库。
+
+- 自动寻找音量高的候选片段：`python3 clipforge.py scan "match.mp4" --out markers.csv`
+- 用 Excel/WPS 或文本编辑器检查、修改 `markers.csv`，按需调整前后秒数。
+- 预检查：`python3 clipforge.py render "match.mp4" markers.csv --out outputs --dry-run`
+- 批量导出：`python3 clipforge.py render "match.mp4" markers.csv --out outputs`
+- 默认输出 1080×1920 MP4，完整画面有黑边。如果要铺满竖屏，使用 `--mode crop`；不保留原声音时加 `--mute`。已有输出不会被覆盖。
+
+音量候选不等于真正的精彩操作；优先使用游戏内置高光标记或自己挑选的时间点。导出后可以继续在剪映、Premiere Pro 或 DaVinci Resolve 中剪辑。

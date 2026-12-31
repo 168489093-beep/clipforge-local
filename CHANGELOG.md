@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 — 2026-12-31 (preview)
+
+- Added selected-marker montage preflight/export in the desktop UI and `--montage` in the CLI.
+- Chronologically joins two or more non-overlapping cuts into one MP4 while preserving the original audio unless muted. Intermediate parts remain temporary; existing outputs are never overwritten.
+- Added regression coverage for selected rows, chronological ordering, overlap rejection, dry run, real FFmpeg concatenation, optional audio and no-overwrite.
+- Motivated by a private real-game edit requiring two action windows in one continuous output; the resulting 15.4-second video was decoded and inspected locally.
+
 ## 0.5.0 — 2026-12-31 (preview)
 
 - Added side-by-side original and export still-frame comparison with the real FFmpeg framing filter.

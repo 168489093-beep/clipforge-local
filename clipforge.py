@@ -17,7 +17,7 @@ from pathlib import Path
 
 from console_utils import configure_console
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 
 
 class ClipError(Exception):
@@ -205,6 +205,61 @@ def render_one(source: Path, output: Path, start: float, end: float, mode: str,
             raise ClipError(f"Unable to safely finalize {output}: {exc}") from exc
 
 
+def montage_windows(markers: list[Marker], duration: float) -> list[tuple[float, float]]:
+    """Plan chronological, non-overlapping cuts from explicit selected markers."""
+    if len(markers) < 2:
+        raise ClipError("Select at least two markers for a montage.")
+    windows = sorted(interval(marker, duration) for marker in markers)
+    for (_, previous_end), (next_start, _) in zip(windows, windows[1:]):
+        if next_start < previous_end - 1e-7:
+            raise ClipError("Montage intervals overlap. Shorten a marker window or remove it before joining.")
+    return windows
+
+
+def render_montage(source: Path, output: Path, windows: list[tuple[float, float]],
+                   mode: str, size: tuple[int, int], crf: int, mute: bool,
+                   trim_bottom: int = 0) -> None:
+    """Encode selected intervals consistently, then concatenate into one atomic MP4."""
+    if len(windows) < 2:
+        raise ClipError("A montage requires at least two intervals.")
+    duration, _ = probe(source)
+    last = 0.
+    for start, end in windows:
+        if not (math.isfinite(start) and math.isfinite(end) and 0 <= start < end <= duration + 1e-7
+                and end-start >= .05 and start >= last - 1e-7):
+            raise ClipError("Invalid, overlapping or unordered montage interval.")
+        last = end
+    validate_trim(source, trim_bottom)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    if output.exists():
+        raise ClipError(f"Refusing to overwrite {output}; choose a new output directory.")
+    with tempfile.TemporaryDirectory(prefix=".clipforge-montage-", dir=output.parent) as directory:
+        work = Path(directory)
+        parts = []
+        for n, (start, end) in enumerate(windows, 1):
+            part = work / f"part-{n:04d}.mp4"
+            render_one(source, part, start, end, mode, size, crf, mute, trim_bottom)
+            parts.append(part.name)
+        # All parts were generated with the same encoder and settings from one source.
+        # Relative fixed filenames avoid quoting issues on Windows or non-ASCII paths.
+        manifest = work / "parts.ffconcat"
+        manifest.write_text("ffconcat version 1.0\n" + "".join(f"file '{part}'\n" for part in parts), encoding="ascii")
+        joined = work / "joined.mp4"
+        command = [require_binary("ffmpeg"), "-hide_banner", "-loglevel", "error", "-nostdin",
+                   "-f", "concat", "-safe", "1", "-i", str(manifest),
+                   "-map", "0:v:0", "-map", "0:a:0?", "-c", "copy", "-movflags", "+faststart",
+                   "-map_metadata", "-1", "-map_chapters", "-1", str(joined)]
+        result = subprocess.run(command, capture_output=True, text=True, errors="replace")
+        if result.returncode:
+            raise ClipError(result.stderr.strip() or "Could not join montage.")
+        try:
+            output.hardlink_to(joined)
+        except FileExistsError as exc:
+            raise ClipError(f"Refusing to overwrite {output}") from exc
+        except OSError as exc:
+            raise ClipError(f"Unable to safely finalize montage: {exc}") from exc
+
+
 def audio_candidates(source: Path, count: int, spacing: float) -> list[tuple[float, float]]:
     """Rank non-overlapping one-second windows by RMS of decoded mono audio."""
     _, has_audio = probe(source)
@@ -280,6 +335,7 @@ def main(argv=None) -> int:
     render.add_argument("--trim-bottom", type=int, default=0, help="Remove replay controls: even pixels from input bottom (default 0).")
     render.add_argument("--mute", action="store_true", help="Omit original audio.")
     render.add_argument("--dry-run", action="store_true")
+    render.add_argument("--montage", action="store_true", help="Join two or more non-overlapping markers into montage.mp4 (chronological).")
     args = parser.parse_args(argv)
     try:
         if args.command == "scan":
@@ -302,6 +358,19 @@ def main(argv=None) -> int:
         if not 0 <= args.crf <= 51:
             raise ClipError("CRF must be in the range 0–51.")
         validate_trim(args.video, args.trim_bottom)
+        if args.montage:
+            duration, _ = probe(args.video)
+            windows = montage_windows(read_markers(args.markers, args.before, args.after), duration)
+            target = args.out / "montage.mp4"
+            if target.exists():
+                raise ClipError(f"Refusing to overwrite {target}; choose a new output directory.")
+            for n, (start, end) in enumerate(windows, 1):
+                print(f"[{n}/{len(windows)}] {start:.3f}-{end:.3f}s", flush=True)
+            print(f"Montage: {sum(end-start for start,end in windows):.3f}s -> {target}", flush=True)
+            if not args.dry_run:
+                render_montage(args.video, target, windows, args.mode, args.size,
+                               args.crf, args.mute, args.trim_bottom)
+            return 0
         jobs = plan(args.video, args.markers, args.out, args.before, args.after)
         for start, end, output in jobs:
             print(f"{start:.3f}-{end:.3f}s -> {output}", flush=True)

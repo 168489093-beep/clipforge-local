@@ -69,6 +69,8 @@ If Tkinter is missing on macOS, use a Python distribution distributed with Tk, o
 
 New in v0.5: select a marker (or enter a timestamp and lead/trail lengths) and press **画面预览 / Preview**. Jump to the start, highlight, or near the end, or seek within the interval. A read-only still frame from the source is shown beside the export composition generated with the actual FFmpeg filter. Change fit/crop/blur and drag the bottom-trim slider (even pixels) or use ±2/0; then choose Apply to update the batch settings. This is a still-frame preview, not a video player or automatic highlight detector. Preview does not modify the source or create output files.
 
+New in v0.6: select at least two marker rows (Shift/Ctrl/Command as supported by your desktop), use **集锦预检查** then **合并选中 / Montage** to create one chronological `montage.mp4` without deleting other markers. The tool rejects overlapping windows and existing montage files; it only exports the selected moments. For non-overlapping clips the gaps are omitted and the original audio is retained unless mute is selected.
+
 The GUI defaults to `blur` framing. Trim is measured in even input pixels, defaults to zero, and is optional; review a test export to avoid cropping the HUD. The GUI does not edit the original source, overwrite existing output files, or automatically upload media. If you prefer command-line use, follow the steps below.
 
 ## CLI quick start
@@ -114,6 +116,15 @@ The GUI defaults to `blur` framing. Trim is measured in even input pixels, defau
    python3 clipforge.py render "match.mp4" markers.csv --out blurred --mode blur --trim-bottom 62
    ```
 
+7. To join two or more manually reviewed, non-overlapping markers into one chronological montage:
+
+   ```sh
+   python3 clipforge.py render "match.mp4" markers.csv --out montage-output --mode blur --trim-bottom 62 --montage --dry-run
+   python3 clipforge.py render "match.mp4" markers.csv --out montage-output --mode blur --trim-bottom 62 --montage
+   ```
+
+   The separate `--montage` option writes one `montage.mp4`, discarding the gaps between cuts. Overlap is rejected instead of duplicating frames. Existing files are not replaced. For individual clips omit `--montage`.
+
 Outputs are named `001-first-highlight.mp4`, etc. An out-of-range marker fails the preflight; a marker close to the start or end is clipped to the source bounds. A blank before/after cell uses the defaults (5 and 10 seconds); override with CLI flags. H.264 quality can be changed with `--crf` (lower is higher quality).
 
 ## Privacy and limitations
@@ -122,7 +133,7 @@ All media processing is local; there is no upload or telemetry. Only use audio a
 
 ## Development and status
 
-Version 0.5.0 adds a read-only still-frame comparison and crop controls to the desktop editor. Version 0.4 introduced first-run setup, a synthetic demo and cross-platform CI configuration. Version 0.3 introduced blur framing and bottom trim following a real 4:3 replay recording test. The tests cover timestamp validation, safe filenames, CSV parsing, input bounds, audio candidate scanning, actual FFmpeg encoding, fit/crop sizing, optional audio and overwrite protection. Integration fixtures are generated locally using test patterns and a non-musical test tone; no third-party gameplay is included.
+Version 0.6.0 adds chronological single-file montage export from selected non-overlapping markers. Version 0.5 introduced a read-only still-frame comparison and crop controls to the desktop editor. Version 0.4 introduced first-run setup, a synthetic demo and cross-platform CI configuration. Version 0.3 introduced blur framing and bottom trim following a real 4:3 replay recording test. The tests cover timestamp validation, safe filenames, CSV parsing, input bounds, audio candidate scanning, actual FFmpeg encoding, fit/crop sizing, optional audio and overwrite protection. Integration fixtures are generated locally using test patterns and a non-musical test tone; no third-party gameplay is included.
 
 ```sh
 python3 -m unittest discover -s tests -v
@@ -136,7 +147,7 @@ Licensed under [MIT](LICENSE).
 
 ## 中文说明
 
-ClipForge Local 是一个基于 **Python + FFmpeg** 的本地游戏视频批量剪辑工具。目前的 **v0.5.0** 支持桌面图形界面、模糊背景竖屏与可选底部裁除，同时支持时间点标记、根据音量推荐候选高光、按高光前后时长截取、9:16 竖屏导出，以及保留全部画面或居中裁剪。它不会识别击杀、自动配乐或把素材上传云端。v0.5 新增原图与成片静帧对比、起点/高光/终点跳转以及底部裁除滑条，点击“应用设置”将构图同步到导出。静帧不等于完整视频预览。
+ClipForge Local 是一个基于 **Python + FFmpeg** 的本地游戏视频批量剪辑工具。目前的 **v0.6.0** 支持桌面图形界面、模糊背景竖屏与可选底部裁除，同时支持时间点标记、根据音量推荐候选高光、按高光前后时长截取、9:16 竖屏导出，以及保留全部画面或居中裁剪。它不会识别击杀、自动配乐或把素材上传云端。v0.5 新增原图与成片静帧对比、起点/高光/终点跳转以及底部裁除滑条，点击“应用设置”将构图同步到导出。静帧不等于完整视频预览。v0.6 可选择两行以上不重叠标记，预检查后按时间顺序合并成单个 montage.mp4，原列表其他标记保持不变。
 
 ### 适用场景
 

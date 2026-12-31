@@ -179,6 +179,11 @@ class ClipForgeApp:
                   style="Hint.TLabel").grid(row=1, column=3, columnspan=6, sticky="w", pady=(7, 0))
         ttk.Label(render, text="fit 保留全画面（黑边）；crop 居中裁切；blur 保留画面并模糊填充背景。",
                   style="Hint.TLabel").grid(row=2, column=0, columnspan=9, sticky="w", pady=(7, 0))
+        ttk.Label(render, text="选中至少两行，合并为一个视频 / Select 2+ rows to join.",
+                  style="Hint.TLabel").grid(row=3, column=0, columnspan=6, sticky="w", pady=(8, 0))
+        self.button(render, "集锦预检查", lambda: self.start_montage(True), row=3, column=6, padx=4, pady=(6, 0))
+        self.button(render, "合并选中 / Montage", lambda: self.start_montage(False), row=3, column=7,
+                    columnspan=2, padx=4, pady=(6, 0))
         self.log = tk.Text(body, height=6, wrap="word", state="disabled", font=("TkFixedFont", 10))
         self.log.grid(row=7, column=0, sticky="nsew", pady=(8, 4))
         footer = ttk.Frame(body)
@@ -331,6 +336,42 @@ class ClipForgeApp:
                     core.render_one(path, dest, start, end, mode, size, crf, mute, trim_bottom)
             self.events.put(("log", "预检查完成 / Preflight passed." if dry_run else f"导出完成 / Exported {len(jobs)} clips to {out}"))
         self.run("预检查 / Checking…" if dry_run else "导出视频 / Exporting…", work)
+
+    def start_montage(self, dry_run):
+        try:
+            path = self.source_path()
+            raw = self.out.get().strip()
+            if not raw:
+                raise core.ClipError("请选择输出目录 / Choose an output folder.")
+            selected = self.table.selection()
+            if len(selected) < 2:
+                raise core.ClipError("请选中至少两行高光 / Select at least two marker rows for a montage.")
+            markers = [parse_marker(tuple(self.table.item(row, "values"))) for row in selected]
+            mode, size = self.mode.get(), core.output_size(self.size.get())
+            trim, crf, mute = int(self.trim_bottom.get()), int(self.quality.get()), self.mute.get()
+            if trim < 0 or trim % 2:
+                raise core.ClipError("Bottom trim must be a nonnegative even number of pixels.")
+            if not 0 <= crf <= 51:
+                raise core.ClipError("CRF must be 0–51.")
+            target = Path(raw).expanduser() / "montage.mp4"
+        except (ValueError, core.ClipError) as exc:
+            self.error(exc)
+            return
+        def work():
+            duration, _ = core.probe(path)
+            core.validate_trim(path, trim)
+            windows = core.montage_windows(markers, duration)
+            if target.exists():
+                raise core.ClipError(f"Refusing to overwrite {target}; choose a new output directory.")
+            for n, (start, end) in enumerate(windows, 1):
+                self.events.put(("log", f"[{n}/{len(windows)}] {start:.3f}–{end:.3f}s"))
+            length = sum(end-start for start,end in windows)
+            self.events.put(("log", f"集锦 / Montage: {len(windows)} cuts, {length:.3f}s → {target.name}"))
+            if not dry_run:
+                core.render_montage(path, target, windows, mode, size, crf, mute, trim)
+            self.events.put(("log", "集锦预检查完成 / Montage preflight passed." if dry_run
+                             else f"集锦导出完成 / Montage exported: {target}"))
+        self.run("集锦预检查 / Checking montage…" if dry_run else "合并选中 / Joining…", work)
 
     def run(self, description, work):
         if self.busy:

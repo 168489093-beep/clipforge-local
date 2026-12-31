@@ -15,6 +15,8 @@ from array import array
 from dataclasses import dataclass
 from pathlib import Path
 
+from console_utils import configure_console
+
 VERSION = "0.4.0"
 
 
@@ -302,7 +304,7 @@ def main(argv=None) -> int:
         validate_trim(args.video, args.trim_bottom)
         jobs = plan(args.video, args.markers, args.out, args.before, args.after)
         for start, end, output in jobs:
-            print(f"{start:.3f}–{end:.3f}s → {output}", flush=True)
+            print(f"{start:.3f}-{end:.3f}s -> {output}", flush=True)
             if not args.dry_run:
                 render_one(args.video, output, start, end, args.mode, args.size, args.crf, args.mute, args.trim_bottom)
         return 0
@@ -312,4 +314,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    configure_console()
     raise SystemExit(main())

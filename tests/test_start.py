@@ -1,4 +1,5 @@
 import csv
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -35,3 +36,16 @@ class StartupTests(unittest.TestCase):
             self.assertNotEqual(subprocess.run([sys.executable, script, "--demo", str(new_dir)],
                                               capture_output=True).returncode, 0)
             self.assertEqual(video.read_bytes(), before)
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "FFmpeg required")
+    def test_demo_with_legacy_console_encoding(self):
+        env = dict(os.environ, PYTHONIOENCODING="cp1252:strict")
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root) / "测试素材"
+            cmd = [sys.executable, str(Path(start.__file__)), "--demo", str(folder)]
+            result = subprocess.run(cmd, env=env, capture_output=True, encoding="cp1252")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue((folder / "demo-pattern.mp4").exists())
+            failed = subprocess.run(cmd, env=env, capture_output=True, encoding="cp1252")
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertNotIn("UnicodeEncodeError", failed.stderr)

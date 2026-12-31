@@ -4,6 +4,7 @@
 
 - Added dependency diagnostics, launch scripts, and a bilingual quick-start guide.
 - Added a generated silent demo and two timestamp markers; existing demo folders are never overwritten.
+- Fixed CLI progress and diagnostic output on Windows legacy console encodings, retaining real Unicode paths on disk; added regression coverage.
 - Added startup tests and extended CI configuration to macOS and Windows. Platform results must be verified before claiming support.
 - Added a dedicated first-use feedback template.
 

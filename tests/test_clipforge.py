@@ -1,5 +1,6 @@
 import csv
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -120,6 +121,23 @@ class Integration(unittest.TestCase):
             result = self.run_cli("render", self.source, markers, "--out", path, "--trim-bottom", invalid)
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse(path.exists())
+
+    def test_render_with_legacy_console_encoding(self):
+        markers = self.root / "legacy-console.csv"
+        markers.write_text("time,label,before,after\n2.5,精彩,1,1\n", encoding="utf-8")
+        out = self.root / "测试输出"
+        env = dict(os.environ, PYTHONIOENCODING="cp1252:strict")
+        cli = [sys.executable, str(Path(c.__file__)), "render", str(self.source),
+               str(markers), "--out", str(out), "--size", "180x320"]
+        for extra in (["--dry-run"], []):
+            result = subprocess.run(cli + extra, env=env, capture_output=True,
+                                    encoding="cp1252")
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((out / "001-精彩.mp4").exists())
+        failed = subprocess.run(cli, env=env, capture_output=True, encoding="cp1252")
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertIn("Refusing to overwrite", failed.stderr)
+        self.assertNotIn("UnicodeEncodeError", failed.stderr)
 
     def test_preflight(self):
         markers = self.root / "invalid.csv"

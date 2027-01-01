@@ -29,3 +29,10 @@ Use `--check` to report missing runtime components. It does not test a desktop d
 解压 ZIP → 安装 Python（含 Tk）和 FFmpeg → 双击 Windows 启动脚本，或在 Mac 终端运行 `sh Start-macOS.command` → 选录像与输出文件夹 → 添加或导入时间点 → 预检查 → 导出。
 
 可用上面的 demo 命令生成完全虚构的彩条测试素材，不必使用自己的视频。请在公开 Issue 中仅分享可公开的复现步骤。macOS/Windows 的原生桌面使用体验仍需真实设备反馈。
+
+## Changing recordings and output drives / 切换素材与输出盘
+
+- When switching recordings, choose Yes to intentionally reuse previous markers, No to clear them, or Cancel to keep the original recording. Save a CSV first if you need a backup. Automatically selected output folders follow the new recording; manual folders are preserved.
+- 切换录像时，选“是”保留标记，“否”清空标记，“取消”保留原录像；需要备份请先保存 CSV。自动生成的输出目录随素材更新，手动选择的目录保持不变。
+- Export checks whether the destination supports safe hard-link finalization before encoding. If your removable drive cannot support it, choose a new folder on an internal drive and copy the finished clips afterward. Dry run is read-only and cannot verify this filesystem capability.
+- 导出会先检测输出位置是否支持安全硬链接。如果外置盘不支持，请先导出到内部硬盘的新目录，再复制 MP4。只读预检查不会写入检测文件，也无法验证文件系统能力。

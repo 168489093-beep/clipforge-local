@@ -63,7 +63,7 @@ Run from the project directory:
 python3 clipforge_gui.py
 ```
 
-The bilingual desktop window lets you select a local recording and output folder, add or edit timestamp markers, scan audio candidates, import or export CSV, choose frame dimensions, `fit`/`crop`/`blur`, optional bottom trim and mute, preview the planned cuts, and export several H.264 MP4 clips. Export and scanning run on a background thread so the window remains responsive. Review markers and save them to a CSV before closing.
+The bilingual desktop window lets you select a local recording and output folder, add or edit timestamp markers, scan audio candidates, import or export CSV, choose frame dimensions, `fit`/`crop`/`blur`, optional bottom trim and mute, preview the planned cuts, and export several H.264 MP4 clips. Export and scanning run on a background thread so the window remains responsive. Review markers and save them to a CSV before closing. On changing recordings, choose whether to keep or clear the current markers, or cancel and retain the previous recording. An automatically derived output folder follows the source; a manually selected folder is preserved.
 
 If Tkinter is missing on macOS, use a Python distribution distributed with Tk, or install the matching Homebrew `python-tk` formula for your Python version. Verify that the same `python3` can open the Tk test window before launching.
 
@@ -129,11 +129,11 @@ Outputs are named `001-first-highlight.mp4`, etc. An out-of-range marker fails t
 
 ## Privacy and limitations
 
-All media processing is local; there is no upload or telemetry. Only use audio and footage you have the rights to edit and publish. No music is automatically added. Audio ranking uses mono RMS per second and minimum spacing; it does not understand the game. Preview center crops for off-center gameplay; `blur` keeps the foreground frame visible and uses a blurred duplicate behind it. Review the optional bottom crop in a short test first; trimming the wrong amount can cut off game UI. Trim applies to the input frame before resizing; rotated or unusual captures may need separate handling. Original audio is retained by default; use `--mute` to omit it. Export requires a filesystem that allows hard links for non-overwriting atomic finalization. Some removable filesystems (e.g. FAT) may require choosing a different output directory. If a batch fails, previously completed clips are preserved.
+All media processing is local; there is no upload or telemetry. Only use audio and footage you have the rights to edit and publish. No music is automatically added. Audio ranking uses mono RMS per second and minimum spacing; it does not understand the game. Preview center crops for off-center gameplay; `blur` keeps the foreground frame visible and uses a blurred duplicate behind it. Review the optional bottom crop in a short test first; trimming the wrong amount can cut off game UI. Trim applies to the input frame before resizing; rotated or unusual captures may need separate handling. Original audio is retained by default; use `--mute` to omit it. Export requires a filesystem that allows hard links for non-overwriting atomic finalization. The export now checks this capability before encoding; read-only preflight does not write a test file. Some removable filesystems (e.g. FAT/exFAT) may require exporting to a new folder on an internal drive and copying the finished MP4 afterward. If a batch fails, previously completed clips are preserved.
 
 ## Development and status
 
-Version 0.6.0 adds chronological single-file montage export from selected non-overlapping markers. Version 0.5 introduced a read-only still-frame comparison and crop controls to the desktop editor. Version 0.4 introduced first-run setup, a synthetic demo and cross-platform CI configuration. Version 0.3 introduced blur framing and bottom trim following a real 4:3 replay recording test. The tests cover timestamp validation, safe filenames, CSV parsing, input bounds, audio candidate scanning, actual FFmpeg encoding, fit/crop sizing, optional audio and overwrite protection. Integration fixtures are generated locally using test patterns and a non-musical test tone; no third-party gameplay is included.
+Version 0.6.1 guards marker reuse when switching recordings and checks safe output finalization before encoding. Version 0.6.0 adds chronological single-file montage export from selected non-overlapping markers. Version 0.5 introduced a read-only still-frame comparison and crop controls to the desktop editor. Version 0.4 introduced first-run setup, a synthetic demo and cross-platform CI configuration. Version 0.3 introduced blur framing and bottom trim following a real 4:3 replay recording test. The tests cover timestamp validation, safe filenames, CSV parsing, input bounds, audio candidate scanning, actual FFmpeg encoding, fit/crop sizing, optional audio and overwrite protection. Integration fixtures are generated locally using test patterns and a non-musical test tone; no third-party gameplay is included.
 
 ```sh
 python3 -m unittest discover -s tests -v
@@ -147,7 +147,7 @@ Licensed under [MIT](LICENSE).
 
 ## 中文说明
 
-ClipForge Local 是一个基于 **Python + FFmpeg** 的本地游戏视频批量剪辑工具。目前的 **v0.6.0** 支持桌面图形界面、模糊背景竖屏与可选底部裁除，同时支持时间点标记、根据音量推荐候选高光、按高光前后时长截取、9:16 竖屏导出，以及保留全部画面或居中裁剪。它不会识别击杀、自动配乐或把素材上传云端。v0.5 新增原图与成片静帧对比、起点/高光/终点跳转以及底部裁除滑条，点击“应用设置”将构图同步到导出。静帧不等于完整视频预览。v0.6 可选择两行以上不重叠标记，预检查后按时间顺序合并成单个 montage.mp4，原列表其他标记保持不变。
+ClipForge Local 是一个基于 **Python + FFmpeg** 的本地游戏视频批量剪辑工具。目前的 **v0.6.1** 支持桌面图形界面、模糊背景竖屏与可选底部裁除，同时支持时间点标记、根据音量推荐候选高光、按高光前后时长截取、9:16 竖屏导出，以及保留全部画面或居中裁剪。它不会识别击杀、自动配乐或把素材上传云端。v0.5 新增原图与成片静帧对比、起点/高光/终点跳转以及底部裁除滑条，点击“应用设置”将构图同步到导出。静帧不等于完整视频预览。v0.6 可选择两行以上不重叠标记，预检查后按时间顺序合并成单个 montage.mp4，原列表其他标记保持不变。v0.6.1 切换录像时明确询问是否保留旧标记，自动导出目录随素材更新；导出前检查安全硬链接的支持情况。若外置盘不支持，请先导出到内部硬盘的新文件夹，再复制 MP4。只读预检查不会写入检测文件。
 
 ### 适用场景
 

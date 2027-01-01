@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1 — 2027-01-01 (preview)
+
+- Ask before reusing or clearing marker rows when changing recordings; cancelling preserves the original recording and marks. Automatically derived output folders follow a new recording; explicitly chosen folders remain unchanged.
+- Test the output filesystem before encoding so unsupported hard-link finalization is reported early, with a bilingual local-drive workaround. Read-only preflight remains read-only and existing files are never overwritten.
+- Regression coverage uses synthetic red/blue recordings, simulated unsupported filesystems, and a target created at the finalization boundary. No physical exFAT compatibility is claimed.
+
 ## 0.6.0 — 2026-12-31 (preview)
 
 - Added selected-marker montage preflight/export in the desktop UI and `--montage` in the CLI.

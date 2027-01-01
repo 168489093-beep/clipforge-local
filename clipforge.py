@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import errno
 import json
 import math
 import re
@@ -17,7 +18,7 @@ from pathlib import Path
 
 from console_utils import configure_console
 
-VERSION = "0.6.0"
+VERSION = "0.6.1"
 
 
 class ClipError(Exception):
@@ -172,6 +173,32 @@ def output_size(value: str) -> tuple[int, int]:
     return w, h
 
 
+def finalize_no_overwrite(staging: Path, output: Path) -> None:
+    """Publish a complete file without replacing anything already at the target."""
+    try:
+        output.hardlink_to(staging)
+    except FileExistsError as exc:
+        raise ClipError(f"Refusing to overwrite {output}; choose a new output directory.") from exc
+    except OSError as exc:
+        unsupported = {getattr(errno, name, None) for name in ("ENOSYS", "ENOTSUP", "EOPNOTSUPP", "EXDEV")} - {None}
+        if exc.errno in unsupported or getattr(exc, "winerror", None) in (1, 50):
+            raise ClipError(
+                "此输出位置不支持安全硬链接导出。请选择内部硬盘的新目录，导出后再复制到外置盘。 / "
+                "This output filesystem does not support safe hard-link export. "
+                "Choose a new folder on an internal drive and copy the MP4 afterward."
+            ) from exc
+        raise ClipError(f"Unable to safely finalize {output}: {exc}") from exc
+
+
+def check_export_filesystem(work: Path) -> None:
+    """Probe the actual export filesystem before encoding, inside private staging."""
+    # This is intentionally NOT part of the read-only dry run.
+    with tempfile.TemporaryDirectory(prefix=".check-", dir=work) as directory:
+        probe_file = Path(directory) / "probe"
+        probe_file.write_bytes(b"clipforge")
+        finalize_no_overwrite(probe_file, Path(directory) / "probe-link")
+
+
 def render_one(source: Path, output: Path, start: float, end: float, mode: str,
                size: tuple[int, int], crf: int, mute: bool, trim_bottom: int = 0) -> None:
     # Render to a temporary file beside the target. A failed encode never
@@ -181,6 +208,7 @@ def render_one(source: Path, output: Path, start: float, end: float, mode: str,
     if output.exists():
         raise ClipError(f"Refusing to overwrite {output}")
     with tempfile.TemporaryDirectory(prefix=".clipforge-", dir=output.parent) as tmp:
+        check_export_filesystem(Path(tmp))
         staging = Path(tmp) / "clip.mp4"
         cmd = [require_binary("ffmpeg"), "-hide_banner", "-loglevel", "error",
                "-nostdin", "-ss", f"{start:.6f}", "-i", str(source.resolve()),
@@ -197,12 +225,7 @@ def render_one(source: Path, output: Path, start: float, end: float, mode: str,
         if result.returncode:
             raise ClipError(result.stderr.strip() or "FFmpeg failed.")
         # Same-filesystem link prevents a race from overwriting a new file.
-        try:
-            output.hardlink_to(staging)
-        except FileExistsError as exc:
-            raise ClipError(f"Refusing to overwrite {output}") from exc
-        except OSError as exc:
-            raise ClipError(f"Unable to safely finalize {output}: {exc}") from exc
+        finalize_no_overwrite(staging, output)
 
 
 def montage_windows(markers: list[Marker], duration: float) -> list[tuple[float, float]]:
@@ -235,6 +258,7 @@ def render_montage(source: Path, output: Path, windows: list[tuple[float, float]
         raise ClipError(f"Refusing to overwrite {output}; choose a new output directory.")
     with tempfile.TemporaryDirectory(prefix=".clipforge-montage-", dir=output.parent) as directory:
         work = Path(directory)
+        check_export_filesystem(work)
         parts = []
         for n, (start, end) in enumerate(windows, 1):
             part = work / f"part-{n:04d}.mp4"
@@ -252,12 +276,7 @@ def render_montage(source: Path, output: Path, windows: list[tuple[float, float]
         result = subprocess.run(command, capture_output=True, text=True, errors="replace")
         if result.returncode:
             raise ClipError(result.stderr.strip() or "Could not join montage.")
-        try:
-            output.hardlink_to(joined)
-        except FileExistsError as exc:
-            raise ClipError(f"Refusing to overwrite {output}") from exc
-        except OSError as exc:
-            raise ClipError(f"Unable to safely finalize montage: {exc}") from exc
+        finalize_no_overwrite(joined, output)
 
 
 def audio_candidates(source: Path, count: int, spacing: float) -> list[tuple[float, float]]:

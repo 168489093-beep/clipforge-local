@@ -63,6 +63,8 @@ class ClipForgeApp:
         self.entries = []
         self.source = tk.StringVar()
         self.out = tk.StringVar()
+        self._active_source: Path | None = None
+        self._auto_output: str | None = None
         self.mode = tk.StringVar(value="blur")
         self.trim_bottom = tk.StringVar(value="0")
         self.size = tk.StringVar(value="1080x1920")
@@ -203,13 +205,49 @@ class ClipForgeApp:
     def pick_video(self):
         path = filedialog.askopenfilename(filetypes=[("Video", "*.mp4 *.mov *.mkv *.webm *.avi"), ("All files", "*")])
         if path:
-            self.source.set(path)
-            if not self.out.get().strip():
-                self.out.set(str(Path(path).parent / "clipforge-output"))
+            try:
+                self.accept_source(Path(path))
+            except (OSError, core.ClipError) as exc:
+                self.error(exc)
+
+    def accept_source(self, path: Path) -> bool:
+        """Bind reviewed marker rows to a recording, with explicit reuse on change."""
+        path = path.expanduser().resolve()
+        if not path.is_file():
+            raise core.ClipError("请选择有效视频 / Choose a readable video file.")
+        previous = self._active_source
+        if previous == path:
+            self.source.set(str(path))
+            return True
+        rows = self.table.get_children()
+        if previous is not None and rows:
+            keep = messagebox.askyesnocancel(
+                "切换素材 / Change recording",
+                "当前标记属于上一段素材。是否将这些标记用于新素材？\n"
+                "是：保留；否：清空；取消：不切换。\n\n"
+                "Keep existing markers for the new recording?\n"
+                "Yes: keep; No: clear; Cancel: keep the previous recording.",
+                parent=self.root,
+            )
+            if keep is None:
+                self.source.set(str(previous))
+                return False
+            if not keep:
+                self.table.delete(*rows)
+        old_out = self.out.get().strip()
+        if not old_out or old_out == self._auto_output:
+            self._auto_output = str(path.parent / "clipforge-output")
+            self.out.set(self._auto_output)
+        else:
+            self._auto_output = None
+        self._active_source = path
+        self.source.set(str(path))
+        return True
 
     def pick_folder(self):
         path = filedialog.askdirectory()
         if path:
+            self._auto_output = None
             self.out.set(path)
 
     def values(self):
@@ -226,16 +264,20 @@ class ClipForgeApp:
 
     def add(self):
         try:
+            if self.source.get().strip():
+                self.source_path()
             self.table.insert("", "end", values=csv_values(parse_marker(self.values())))
         except (ValueError, core.ClipError) as exc:
             self.error(exc)
 
     def update_marker(self):
-        rows = self.table.selection()
-        if len(rows) != 1:
-            self.error("请选择一行 / Select exactly one marker.")
-            return
         try:
+            if self.source.get().strip():
+                self.source_path()
+            rows = self.table.selection()
+            if len(rows) != 1:
+                self.error("请选择一行 / Select exactly one marker.")
+                return
             self.table.item(rows[0], values=csv_values(parse_marker(self.values())))
         except (ValueError, core.ClipError) as exc:
             self.error(exc)
@@ -251,6 +293,8 @@ class ClipForgeApp:
             return
         try:
             candidates = core.read_markers(Path(path), 5, 10)
+            if self.source.get().strip():
+                self.source_path()
             if self.table.get_children() and not messagebox.askyesno("替换标记", "Import will replace current markers. Continue?", parent=self.root):
                 return
             self.table.delete(*self.table.get_children())
@@ -273,7 +317,9 @@ class ClipForgeApp:
         raw = self.source.get().strip()
         if not raw or not Path(raw).expanduser().is_file():
             raise core.ClipError("请选择有效视频 / Choose a readable video file.")
-        return Path(raw).expanduser()
+        if not self.accept_source(Path(raw)):
+            raise core.ClipError("已取消切换素材 / Recording change cancelled.")
+        return self._active_source
 
     def scan(self):
         try:
